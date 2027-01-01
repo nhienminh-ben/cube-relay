@@ -75,43 +75,81 @@ def format_selector(height, audio_only):
     return ("bv[height<=%d][vcodec^=avc1]+ba[abr<=128]/bv[height<=%d]+ba/b[height<=%d]/worst" % (h, h, h))
 
 
+CLIENT_SETS = [
+    ["android", "web_safari"],
+    ["ios", "web_safari"],
+    ["tv", "web_safari"],
+    ["android", "ios", "tv", "web_safari"],
+    ["mweb", "web_safari"],
+]
+
 def resolve(url, height, audio_only, cookies_path):
     if OPTS["direct"]:
         e = {"url": url, "headers": {}, "file": os.path.exists(url)}
         return e, e, os.path.basename(url), False
+
     import yt_dlp
-    ydl_opts = {
-        "quiet": True, "no_warnings": True, "noplaylist": True, "skip_download": True,
-        "format": format_selector(height, audio_only),
-    }
-    if cookies_path:
-        ydl_opts["cookiefile"] = cookies_path
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(url, download=False)
-    if info.get("entries"):
-        info = info["entries"][0]
-    top = info.get("http_headers") or {}
-    v = a = None
 
-    def ent(f):
-        return {"url": f["url"], "headers": f.get("http_headers") or top, "file": False}
+    last_err = None
+    for clients in CLIENT_SETS:
+        ydl_opts = {
+            "quiet": True,
+            "no_warnings": True,
+            "noplaylist": True,
+            "skip_download": True,
+            "format": format_selector(height, audio_only),
+            "retries": 3,
+            "socket_timeout": 15,
+            "extractor_args": {
+                "youtube": {
+                    "player_client": clients,
+                }
+            },
+        }
+        if cookies_path:
+            ydl_opts["cookiefile"] = cookies_path
 
-    fmts = info.get("requested_formats")
-    if fmts:
-        for f in fmts:
-            if not f.get("url"):
-                continue
-            if (f.get("vcodec") or "none") != "none":
-                v = ent(f)
-            if (f.get("acodec") or "none") != "none":
-                a = ent(f)
-    elif info.get("url"):
-        v = ent(info)
-        if (info.get("acodec") or "none") != "none":
-            a = v
-    if v is None and a is None:
-        raise RuntimeError("yt-dlp khong tra ve link luong (video rieng tu / bi chan / can cap nhat yt-dlp?)")
-    return v, a, info.get("title") or "?", bool(info.get("is_live"))
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+            if info.get("entries"):
+                info = info["entries"][0]
+
+            top = info.get("http_headers") or {}
+            v = a = None
+
+            def ent(f):
+                return {
+                    "url": f["url"],
+                    "headers": f.get("http_headers") or top,
+                    "file": False,
+                }
+
+            fmts = info.get("requested_formats")
+            if fmts:
+                for f in fmts:
+                    if not f.get("url"):
+                        continue
+                    if (f.get("vcodec") or "none") != "none":
+                        v = ent(f)
+                    if (f.get("acodec") or "none") != "none":
+                        a = ent(f)
+            elif info.get("url"):
+                v = ent(info)
+                if (info.get("acodec") or "none") != "none":
+                    a = v
+
+            if v is None and a is None:
+                raise RuntimeError("yt-dlp khong tra ve link luong")
+
+            return v, a, info.get("title") or "?", bool(info.get("is_live"))
+
+        except Exception as e:
+            last_err = e
+            log("yt-dlp loi voi client=%s: %s" % (clients, str(e)[:180]))
+            continue
+
+    raise RuntimeError("yt-dlp khong lay duoc luong sau nhieu cach: %s" % str(last_err)[:200])
 
 
 def build_cmd(v, a, size, fps, q, fit, rate, start, audio_only, no_audio, cookies_path):
