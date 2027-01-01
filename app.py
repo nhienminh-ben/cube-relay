@@ -76,10 +76,10 @@ def format_selector(height, audio_only):
 
 
 CLIENT_SETS = [
+    ["android", "ios"],
     ["android", "web_safari"],
     ["ios", "web_safari"],
     ["tv", "web_safari"],
-    ["android", "ios", "tv", "web_safari"],
     ["mweb", "web_safari"],
 ]
 
@@ -89,16 +89,17 @@ def resolve(url, height, audio_only, cookies_path):
         return e, e, os.path.basename(url), False
 
     import yt_dlp
-
     last_err = None
+
     for clients in CLIENT_SETS:
+        log("Thu yt-dlp client=%s" % clients)
         ydl_opts = {
             "quiet": True,
             "no_warnings": True,
             "noplaylist": True,
             "skip_download": True,
             "format": format_selector(height, audio_only),
-            "retries": 3,
+            "retries": 2,
             "socket_timeout": 15,
             "extractor_args": {
                 "youtube": {
@@ -112,6 +113,7 @@ def resolve(url, height, audio_only, cookies_path):
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(url, download=False)
+
             if info.get("entries"):
                 info = info["entries"][0]
 
@@ -146,10 +148,10 @@ def resolve(url, height, audio_only, cookies_path):
 
         except Exception as e:
             last_err = e
-            log("yt-dlp loi voi client=%s: %s" % (clients, str(e)[:180]))
+            log("yt-dlp loi client=%s: %s" % (clients, str(e)[:180]))
             continue
 
-    raise RuntimeError("yt-dlp khong lay duoc luong sau nhieu cach: %s" % str(last_err)[:200])
+    raise RuntimeError("yt-dlp khong lay duoc luong: %s" % str(last_err)[:200])
 
 
 def build_cmd(v, a, size, fps, q, fit, rate, start, audio_only, no_audio, cookies_path):
