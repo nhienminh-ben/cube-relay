@@ -76,11 +76,11 @@ def format_selector(height, audio_only):
 
 
 CLIENT_SETS = [
-    ["tv_embedded", "web_embedded"],
-    ["android_vr", "web_embedded"],
-    ["ios", "web_embedded"],
+    ["tv", "web_safari"],
+    ["ios", "web_safari"],
+    ["android_vr", "web_safari"],
     ["mweb", "web_safari"],
-    ["android", "ios", "tv", "web_safari"],
+    ["tv_simply", "web_safari"],
 ]
 
 def resolve(url, height, audio_only, cookies_path):
