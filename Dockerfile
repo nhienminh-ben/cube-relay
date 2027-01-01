@@ -13,7 +13,7 @@ WORKDIR /app
 COPY app.py README.md cookies.txt /app/
 
 # Cai yt-dlp (lay link YouTube)
-RUN pip install --no-cache-dir --upgrade yt-dlp
+RUN pip install --no-cache-dir --upgrade "yt-dlp[default]"
 
 # Cong ma HF Space biet goi den
 EXPOSE 7860
