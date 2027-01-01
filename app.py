@@ -76,11 +76,11 @@ def format_selector(height, audio_only):
 
 
 CLIENT_SETS = [
-    ["android", "ios"],
-    ["android", "web_safari"],
-    ["ios", "web_safari"],
-    ["tv", "web_safari"],
+    ["tv_embedded", "web_embedded"],
+    ["android_vr", "web_embedded"],
+    ["ios", "web_embedded"],
     ["mweb", "web_safari"],
+    ["android", "ios", "tv", "web_safari"],
 ]
 
 def resolve(url, height, audio_only, cookies_path):
@@ -94,13 +94,15 @@ def resolve(url, height, audio_only, cookies_path):
     for clients in CLIENT_SETS:
         log("Thu yt-dlp client=%s" % clients)
         ydl_opts = {
-            "quiet": True,
-            "no_warnings": True,
+            "quiet": False,
+            "no_warnings": False,
             "noplaylist": True,
             "skip_download": True,
             "format": format_selector(height, audio_only),
             "retries": 2,
-            "socket_timeout": 15,
+            "socket_timeout": 20,
+            "geo_bypass": True,
+            "js_runtimes": {"deno": {}},
             "extractor_args": {
                 "youtube": {
                     "player_client": clients,
@@ -148,11 +150,10 @@ def resolve(url, height, audio_only, cookies_path):
 
         except Exception as e:
             last_err = e
-            log("yt-dlp loi client=%s: %s" % (clients, str(e)[:180]))
+            log("yt-dlp loi client=%s: %s" % (clients, str(e)[:300]))
             continue
 
-    raise RuntimeError("yt-dlp khong lay duoc luong: %s" % str(last_err)[:200])
-
+    raise RuntimeError("yt-dlp khong lay duoc luong: %s" % str(last_err)[:250])
 
 def build_cmd(v, a, size, fps, q, fit, rate, start, audio_only, no_audio, cookies_path):
     cmd = [ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-nostdin"]
